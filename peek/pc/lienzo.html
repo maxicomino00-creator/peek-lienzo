@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Lienzo</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0a0a0b; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; }
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<script>
+/*
+  Lienzo de prueba para PC.
+  Igual que la app de tablet: fondo negro, trazo grueso, recorte a lo escrito
+  y PNG de 320x302 (tamano de la esfera del Stratos 3).
+  Sin texto ni botones en pantalla.
+
+  Teclas:
+    Supr o Escape   borrar todo
+    Enter           guardar note.png
+    + / -           trazo mas grueso o mas fino
+*/
+(function () {
+  var SALIDA_ANCHO = 320;
+  var SALIDA_ALTO = 302;
+  var FONDO = '#0a0a0b';
+  var TINTA = '#ffffff';
+  var MARGEN_TRAZO = 9;          // grosor minimo en px de pantalla
+
+  var lienzo = document.getElementById('lienzo');
+  var ctx = lienzo.getContext('2d');
+  var trazos = [];
+  var actual = null;
+  var grosor = 0;
+  var pulsado = false;
+
+  function ajustarTamano() {
+    var dpr = window.devicePixelRatio || 1;
+    var ancho = Math.floor(window.innerWidth * dpr);
+    var alto = Math.floor(window.innerHeight * dpr);
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    grosor = Math.max(MARGEN_TRAZO * dpr, ancho * 0.022);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = TINTA;
+    ctx.fillStyle = TINTA;
+    ctx.lineWidth = grosor;
+    pintar();
+  }
+
+  function pintar() {
+    ctx.fillStyle = FONDO;
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    for (var i = 0; i < trazos.length; i++) {
+      pintarTrazo(trazos[i]);
+    }
+    if (actual) { pintarTrazo(actual); }
+  }
+
+  function pintarTrazo(t) {
+    if (t.puntos.length === 1) {
+      ctx.beginPath();
+      ctx.arc(t.puntos[0].x, t.puntos[0].y, grosor / 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(t.puntos[0].x, t.puntos[0].y);
+    for (var i = 1; i < t.puntos.length - 1; i++) {
+      var cx = t.puntos[i].x;
+      var cy = t.puntos[i].y;
+      var nx = (cx + t.puntos[i + 1].x) / 2;
+      var ny = (cy + t.puntos[i + 1].y) / 2;
+      ctx.quadraticCurveTo(cx, cy, nx, ny);
+    }
+    var fin = t.puntos[t.puntos.length - 1];
+    ctx.lineTo(fin.x, fin.y);
+    ctx.stroke();
+  }
+
+  // ------------------------------------------------------------- punteros
+
+  function posicion(e) {
+    var r = lienzo.getBoundingClientRect();
+    var dpr = lienzo.width / r.width;
+    return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr };
+  }
+
+  function empezar(e) {
+    if (pulsado) { return; }
+    pulsado = true;
+    var p = posicion(e);
+    actual = { puntos: [p] };
+    trazos.push(actual);
+    pintar();
+  }
+
+  function mover(e) {
+    if (!pulsado || !actual) { return; }
+    var p = posicion(e);
+    var ultimo = actual.puntos[actual.puntos.length - 1];
+    if (Math.abs(p.x - ultimo.x) + Math.abs(p.y - ultimo.y) < 1.5) { return; }
+    actual.puntos.push(p);
+    pintar();
+  }
+
+  function terminar() {
+    if (!pulsado) { return; }
+    pulsado = false;
+    actual = null;
+    pintar();
+  }
+
+  lienzo.addEventListener('mousedown', empezar);
+  lienzo.addEventListener('mousemove', mover);
+  window.addEventListener('mouseup', terminar);
+  lienzo.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    if (e.touches.length > 1) { borrar(); return; }
+    empezar(e.touches[0]);
+  }, { passive: false });
+  lienzo.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (e.touches.length === 1) { mover(e.touches[0]); }
+  }, { passive: false });
+  lienzo.addEventListener('touchend', function (e) {
+    e.preventDefault();
+    terminar();
+  }, { passive: false });
+
+  // --------------------------------------------------------------- recorte
+
+  function cajaEscrita() {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < trazos.length; i++) {
+      var puntos = trazos[i].puntos;
+      for (var j = 0; j < puntos.length; j++) {
+        if (puntos[j].x < minX) { minX = puntos[j].x; }
+        if (puntos[j].y < minY) { minY = puntos[j].y; }
+        if (puntos[j].x > maxX) { maxX = puntos[j].x; }
+        if (puntos[j].y > maxY) { maxY = puntos[j].y; }
+      }
+    }
+    if (minX === Infinity) { return null; }
+    var mitad = grosor / 2 + 1;
+    var pad = grosor * 0.6;
+    var caja = {
+      x: minX - mitad - pad,
+      y: minY - mitad - pad,
+      ancho: (maxX - minX) + 2 * (mitad + pad),
+      alto: (maxY - minY) + 2 * (mitad + pad)
+    };
+    var minimo = grosor * 3;
+    if (caja.ancho < minimo) {
+      caja.x -= (minimo - caja.ancho) / 2;
+      caja.ancho = minimo;
+    }
+    if (caja.alto < minimo) {
+      caja.y -= (minimo - caja.alto) / 2;
+      caja.alto = minimo;
+    }
+    // No salir del lienzo.
+    var x1 = Math.max(0, caja.x);
+    var y1 = Math.max(0, caja.y);
+    var x2 = Math.min(lienzo.width, caja.x + caja.ancho);
+    var y2 = Math.min(lienzo.height, caja.y + caja.alto);
+    if (x2 <= x1 || y2 <= y1) { return null; }
+    return { x: x1, y: y1, ancho: x2 - x1, alto: y2 - y1 };
+  }
+
+  function construirSalida() {
+    var caja = cajaEscrita();
+    if (!caja) { return null; }
+
+    var copia = document.createElement('canvas');
+    copia.width = Math.ceil(caja.ancho);
+    copia.height = Math.ceil(caja.alto);
+    var c2 = copia.getContext('2d');
+    c2.fillStyle = FONDO;
+    c2.fillRect(0, 0, copia.width, copia.height);
+    c2.translate(-caja.x, -caja.y);
+    c2.lineCap = 'round';
+    c2.lineJoin = 'round';
+    c2.strokeStyle = TINTA;
+    c2.fillStyle = TINTA;
+    c2.lineWidth = grosor;
+    for (var i = 0; i < trazos.length; i++) {
+      var t = trazos[i];
+      if (t.puntos.length === 1) {
+        c2.beginPath();
+        c2.arc(t.puntos[0].x, t.puntos[0].y, grosor / 2, 0, Math.PI * 2);
+        c2.fill();
+        continue;
+      }
+      c2.beginPath();
+      c2.moveTo(t.puntos[0].x, t.puntos[0].y);
+      for (var k = 1; k < t.puntos.length - 1; k++) {
+        var cx = t.puntos[k].x, cy = t.puntos[k].y;
+        var nx = (cx + t.puntos[k + 1].x) / 2;
+        var ny = (cy + t.puntos[k + 1].y) / 2;
+        c2.quadraticCurveTo(cx, cy, nx, ny);
+      }
+      var fin = t.puntos[t.puntos.length - 1];
+      c2.lineTo(fin.x, fin.y);
+      c2.stroke();
+    }
+
+    // Escalar sin deformar y centrar en 320x302.
+    var escala = Math.min(SALIDA_ANCHO / copia.width, SALIDA_ALTO / copia.height);
+    var dw = Math.max(1, Math.round(copia.width * escala));
+    var dh = Math.max(1, Math.round(copia.height * escala));
+
+    var salida = document.createElement('canvas');
+    salida.width = SALIDA_ANCHO;
+    salida.height = SALIDA_ALTO;
+    var c3 = salida.getContext('2d');
+    c3.fillStyle = FONDO;
+    c3.fillRect(0, 0, SALIDA_ANCHO, SALIDA_ALTO);
+    c3.imageSmoothingEnabled = true;
+    c3.imageSmoothingQuality = 'high';
+    c3.drawImage(copia, Math.round((SALIDA_ANCHO - dw) / 2), Math.round((SALIDA_ALTO - dh) / 2), dw, dh);
+    return salida;
+  }
+
+  function guardar() {
+    var salida = construirSalida();
+    if (!salida) { return; }
+    salida.toBlob(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'note.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    }, 'image/png');
+  }
+
+  function borrar() {
+    trazos = [];
+    actual = null;
+    pintar();
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape') {
+      borrar();
+      e.preventDefault();
+    } else if (e.key === 'Enter') {
+      guardar();
+      e.preventDefault();
+    } else if (e.key === '+' || e.key === '=') {
+      grosor *= 1.15;
+      ctx.lineWidth = grosor;
+      pintar();
+    } else if (e.key === '-') {
+      grosor /= 1.15;
+      ctx.lineWidth = grosor;
+      pintar();
+    }
+  });
+
+  // Enganche de pruebas: devuelve el PNG 320x302 ya recortado (no se ve en pantalla).
+  window.lienzoSalida = construirSalida;
+
+  window.addEventListener('resize', ajustarTamano);
+  ajustarTamano();
+})();
+</script>
+</body>
+</html>
