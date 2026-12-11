@@ -1,0 +1,7 @@
+peek/tablet/app/build/
+peek/tablet/build/
+peek/tablet/.gradle/
+peek/tablet/local.properties
+peek/tablet/*.iml
+peek/tablet/.idea/
+*.zip
