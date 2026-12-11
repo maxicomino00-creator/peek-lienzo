@@ -16,9 +16,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Licencias del SDK
+        run: yes | sdkmanager --licenses > /dev/null || true
 
-      - name: Instalar plataforma 34
+      - name: Plataforma 34
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - uses: gradle/actions/setup-gradle@v3
