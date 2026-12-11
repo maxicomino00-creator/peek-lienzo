@@ -10,7 +10,7 @@ Sin texto, sin botones y sin avisos en la pantalla de la tablet.
 
 - `peek/tablet/` - app de tablet (Android 5.0 o superior). Java, sin librerias externas.
 - `peek/pc/lienzo.html` - la misma idea en el navegador, para probar en el PC.
-- `.github/workflows/apk.yml` - compila el APK en GitHub.
+- `.github/workflows/apk.yml` - compila el APK y lo publica.
 
 ## Probar en el PC
 
@@ -24,21 +24,18 @@ Sin texto, sin botones y sin avisos en la pantalla de la tablet.
 
 Necesita Android 5.0 o superior y el cable USB.
 
-### Opcion A: bajar el APK ya compilado
+1. Baja el APK, sin cuenta y sin login:
 
-1. Entra en la pestana `Actions` del repositorio.
-2. Abre la ultima ejecucion de `APK` (circulo verde).
-3. Baja hasta `Artifacts` y descarga `lienzo-debug-apk`.
-4. Descomprime el ZIP: dentro esta `app-debug.apk`.
-5. Con la tablet conectada y la depuracion USB activada:
+   https://github.com/maxicomino00-creator/peek-lienzo/releases/latest/download/app-debug.apk
+
+2. Con la tablet conectada y la depuracion USB activada:
 
 ```
 adb install -r app-debug.apk
 ```
 
-### Opcion B: Android Studio
-
-Abre la carpeta `peek/tablet` con Android Studio y pulsa Run.
+Tambien puedes bajarlo desde la pestana `Releases` o compilarlo con Android Studio
+(abre la carpeta `peek/tablet` y pulsa Run).
 
 ## Donde queda la imagen
 
@@ -50,6 +47,13 @@ Ver el tiempo de cada guardado:
 
 ```
 adb logcat -s PeekPad
+```
+
+En Android 11 o superior `adb pull` puede decir `Permission denied` sobre esa carpeta.
+Entonces usa:
+
+```
+adb exec-out run-as com.peek.wristpad cat /sdcard/Android/data/com.peek.wristpad/files/note.png > note.png
 ```
 
 ## Gestos en la tablet
