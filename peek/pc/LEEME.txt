@@ -1,0 +1,46 @@
+LIENZO - EFECTO PEEK
+====================
+
+Dos cosas en este proyecto:
+
+1) lienzo.html  ->  Se abre con doble clic en cualquier navegador.
+                     Funciona sin internet y sin instalar nada.
+
+2) La app de tablet, en la carpeta ../tablet (Android 5.0 o superior).
+   El APK ya compilado esta en la pestana Actions del repositorio.
+
+
+LIENZO EN EL PC (lienzo.html)
+-----------------------------
+- Pantalla negra a pantalla completa. Trazo grueso y blanco.
+- Dibuja con el raton o con el dedo, si el PC tiene pantalla tactil.
+- No hay botones ni texto: nada que el espectador pueda leer.
+
+Teclas:
+  Enter                 guarda note.png (320x302, recortado a lo escrito)
+  Supr / Retroceso      borra todo
+  Esc                   borra todo
+  +  y  -               trazo mas grueso o mas fino
+
+El fichero note.png se descarga en la carpeta de descargas del navegador.
+Sale solo lo escrito, sin bordes negros.
+
+
+APP DE TABLET
+-------------
+Instalar con la tablet conectada por USB y la depuracion USB activada:
+
+  adb install -r app-debug.apk
+
+La app guarda sola la imagen al terminar cada trazo:
+  /sdcard/Android/data/com.peek.wristpad/files/note.png
+
+Ver el tiempo de cada guardado:
+  adb logcat -s PeekPad
+
+Borrar todo en la tablet: dos dedos quietos sobre la pantalla, medio segundo.
+
+
+QUE FALTA
+---------
+Enviar la imagen al reloj. Todavia no esta hecho.
